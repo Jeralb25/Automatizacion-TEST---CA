@@ -1,0 +1,121 @@
+
+appId: com.conauto.conappv4
+
+---
+# INICIALIZACION DEL LOGGER
+- runScript: ../scripts/report_logger.js
+
+- evalScript: ${output.report.initialize()}
+
+# ABRIR APLICACION
+- launchApp
+
+# CERRAR MODAL INICIAL
+- extendedWaitUntil:
+    visible:
+      text: "Ignorar"
+    timeout: 15000
+
+- tapOn:
+    text: "Ignorar"
+    retryTapIfNoChange: true
+
+# ESPERAR PANTALLA PRINCIPAL
+- extendedWaitUntil:
+    visible:
+      text: "Catálogo de Productos"
+    timeout: 600000
+
+# ABRIR MENU
+- tapOn:
+    point: "1005,190"
+
+- waitForAnimationToEnd
+
+# ENTRAR A REPORTERIA
+- tapOn:
+    point: "37%,34%"
+
+- waitForAnimationToEnd
+
+# =================================
+# SELECCIONAR TIPO DE REPORTE
+# =================================
+
+- tapOn:
+    text: "Sin Seleccionar"
+
+- waitForAnimationToEnd
+
+- tapOn:
+    text: "Buscar..."
+
+- inputText: "Estado Cuenta Por Cliente"
+
+- waitForAnimationToEnd
+
+- tapOn:
+    point: "50%,25%"
+
+- waitForAnimationToEnd
+
+# =================================
+# SELECCIONAR CLIENTE
+# =================================
+
+- tapOn:
+    text: "Seleccione Cliente"
+
+- waitForAnimationToEnd
+
+- tapOn:
+    text: "Buscar..."
+
+- inputText: "Cargoport"
+
+- waitForAnimationToEnd
+
+- tapOn:
+    point: "50%,25%"
+
+- waitForAnimationToEnd
+
+# =================================
+# GENERAR REPORTE
+# =================================
+
+- extendedWaitUntil:
+    visible:
+      text: "Generar Reporte"
+    timeout: 15000
+
+- tapOn:
+    text: "Generar Reporte"
+
+- evalScript: ${output.report.startWaiting()}
+
+# =================================
+# VALIDAR GENERACION (MAXIMO 60 SEGUNDOS)
+# =================================
+
+- extendedWaitUntil:
+    visible:
+      text: "Descargar o Compartir"
+    timeout: 60000
+    optional: true
+
+# REGISTRAR RESULTADO
+- runFlow:
+    when:
+      visible: "Descargar o Compartir"
+    commands:
+      - evalScript: ${output.report.success()}
+
+- runFlow:
+    when:
+      notVisible: "Descargar o Compartir"
+    commands:
+      - evalScript: ${output.report.error()}
+
+# RESUMEN FINAL
+- evalScript: ${output.report.summary()}

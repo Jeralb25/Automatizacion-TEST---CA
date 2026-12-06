@@ -1,0 +1,41 @@
+appId: com.conauto.conappv4
+
+---
+# ABRIR APLICACION
+- launchApp
+
+# CERRAR MODAL INICIAL
+- extendedWaitUntil:
+    visible:
+      text: "Ignorar"
+    timeout: 15000
+
+- tapOn:
+    text: "Ignorar"
+    retryTapIfNoChange: true
+
+# ESPERAR PANTALLA PRINCIPAL
+- extendedWaitUntil:
+    visible:
+      text: "Catálogo de Productos"
+    timeout: 600000
+
+- tapOn:
+    text: "Catálogo de Productos"
+
+#ESPERAR CATÁLOGO PRINCIPAL
+- extendedWaitUntil:
+    visible: 
+        text: "Ver todos los productos"
+    timeout: 5000
+
+
+- tapOn:
+    text:  "Ver todos los productos"
+
+- tapOn:
+    point: "920,190"
+- waitForAnimationToEnd
+
+- assertVisible:
+    text: "Precio:"

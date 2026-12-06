@@ -1,0 +1,100 @@
+
+appId: com.conauto.conappv4
+
+---
+# INICIALIZACION DEL LOGGER
+- runScript: ../scripts/logger.js
+
+- evalScript: ${output.qa.initialize()}
+
+# LOGIN
+- launchApp
+
+- extendedWaitUntil:
+    visible:
+      text: "Iniciar sesión con cuenta local"
+    timeout: 30000
+
+- waitForAnimationToEnd:
+    timeout: 10000
+
+- tapOn:
+    text: "Iniciar sesión con cuenta local"
+
+- extendedWaitUntil:
+    visible: "mchica@conauto.com.ec"
+    timeout: 10000
+
+# INGRESO DE CREDENCIALES
+- longPressOn:
+    text: "mchica@conauto.com.ec"
+- inputText: "mchica@conauto.com.ec"
+
+- tapOn:
+    text: "Contraseña"
+- longPressOn:
+    text: "Contraseña"
+- inputText: "Mchic@2019"
+
+# Cerrar teclado
+- pressKey: BACK
+
+- tapOn:
+    text: "Iniciar sesión"
+
+# POPUP OPCIONAL
+- runFlow:
+    when:
+      visible: "Nunca"
+    commands:
+      - tapOn: "Nunca"
+
+# VALIDACION DE CARGA INICIAL
+# 1 carga inicial + hasta 3 reintentos
+
+- repeat:
+    times: 4
+    while:
+      true: ${output.qa.testResult == ""}
+    commands:
+
+      - evalScript: ${output.qa.validation()}
+
+      # ESPERAR HASTA 10 MINUTOS
+      - extendedWaitUntil:
+          visible:
+            text: "Catálogo de Productos|Reintentar Carga Inicial"
+          timeout: 600000
+
+      # CASO EXITOSO
+      - runFlow:
+          when:
+            visible: "Catálogo de Productos"
+          commands:
+            - evalScript: ${output.qa.success()}
+
+      # CASO DE ERROR
+      - runFlow:
+          when:
+            visible: "Reintentar Carga Inicial"
+          commands:
+
+            # REINTENTOS AGOTADOS
+            - runFlow:
+                when:
+                  true: ${output.qa.retryCount == 3}
+                commands:
+                  - evalScript: ${output.qa.error()}
+
+            # REALIZAR REINTENTO
+            - runFlow:
+                when:
+                  true: ${output.qa.retryCount < 3}
+                commands:
+                  - tapOn:
+                      text: "Reintentar Carga Inicial"
+
+                  - evalScript: ${output.qa.retry()}
+
+# RESUMEN FINAL
+- evalScript: ${output.qa.summary()}
