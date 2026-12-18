@@ -10,15 +10,19 @@ appId: com.conauto.conappv4
 # ABRIR APLICACION
 - launchApp
 
-# CERRAR MODAL INICIAL
+# CERRAR MODAL INICIAL (la app puede tardar en cargar; si no aparece, sigue)
 - extendedWaitUntil:
     visible:
-      text: "Ignorar"
-    timeout: 15000
+      text: "Ignorar|Catálogo de Productos"
+    timeout: 120000
 
-- tapOn:
-    text: "Ignorar"
-    retryTapIfNoChange: true
+- runFlow:
+    when:
+      visible: "Ignorar"
+    commands:
+      - tapOn:
+          text: "Ignorar"
+          retryTapIfNoChange: true
 
 # ESPERAR PANTALLA PRINCIPAL
 - extendedWaitUntil:
@@ -26,15 +30,23 @@ appId: com.conauto.conappv4
       text: "Catálogo de Productos"
     timeout: 600000
 
+
 # ABRIR MENU
 - tapOn:
-    point: "1005,190"
+    text: "\U000F035C"
+
+#- takeScreenshot: menu_conapp
 
 - waitForAnimationToEnd
 
 # ENTRAR A REPORTERIA
+- extendedWaitUntil:
+    visible:
+      text: "Reportería.*"
+    timeout: 15000
+
 - tapOn:
-    point: "37%,34%"
+    text: "Reportería.*"
 
 - waitForAnimationToEnd
 
@@ -50,44 +62,170 @@ appId: com.conauto.conappv4
 - tapOn:
     text: "Buscar..."
 
-- inputText: "Estado Cuenta Por Cliente"
+- inputText: ${output.report.reporte}
 
 - waitForAnimationToEnd
 
 - tapOn:
-    point: "50%,25%"
+    text: "${output.report.reporte}"
+    below:
+      id: "text-input-flat"
+
+- runFlow:
+    when:
+      visible:
+        id: "text-input-flat"
+    commands:
+      - tapOn:
+          text: "${output.report.reporte}"
+          below:
+            id: "text-input-flat"
 
 - waitForAnimationToEnd
 
 # =================================
-# SELECCIONAR CLIENTE
+# PARAMETROS (SOLO LOS QUE MUESTRE EL REPORTE)
 # =================================
 
-- tapOn:
-    text: "Seleccione Cliente"
-
-- waitForAnimationToEnd
-
-- tapOn:
-    text: "Buscar..."
-
-- inputText: "Cargoport"
-
-- waitForAnimationToEnd
-
-- tapOn:
-    point: "50%,25%"
-
-- waitForAnimationToEnd
-
-# =================================
-# GENERAR REPORTE
-# =================================
-
+# El boton y los parametros se cargan juntos
 - extendedWaitUntil:
     visible:
       text: "Generar Reporte"
     timeout: 15000
+
+- runFlow:
+    when:
+      visible: "Seleccione Cliente"
+    commands:
+      - tapOn:
+          text: "Seleccione Cliente"
+
+      - waitForAnimationToEnd
+
+      - tapOn:
+          text: "Buscar..."
+
+      - inputText: ${output.report.cliente}
+
+      - waitForAnimationToEnd
+
+      - tapOn:
+          text: ".*${output.report.cliente}.*"
+          below:
+            id: "text-input-flat"
+
+      - runFlow:
+          when:
+            visible:
+              id: "text-input-flat"
+          commands:
+            - tapOn:
+                text: ".*${output.report.cliente}.*"
+                below:
+                  id: "text-input-flat"
+
+      - waitForAnimationToEnd
+
+# FECHAS (inicio y fin): solo se llenan las que el reporte muestre y que tengan valor en el logger
+- repeat:
+    times: 2
+    commands:
+      - evalScript: ${output.report.prepararFecha()}
+
+      - runFlow:
+          when:
+            visible: ${output.report.fecha.etiqueta}
+            true: ${output.report.fecha.usar}
+          commands:
+            - tapOn:
+                text: ${output.report.fecha.etiqueta}
+
+            - waitForAnimationToEnd
+
+            # Cada rueda se mueve de a un renglon hasta mostrar el valor buscado
+            # (anio -> mes -> dia, para que el dia no cambie por el tamano del mes)
+            - repeat:
+                times: 20
+                while:
+                  notVisible: "${output.report.fecha.anio}, Select Year"
+                commands:
+                  - runFlow:
+                      when:
+                        true: ${output.report.fecha.subeAnio}
+                      commands:
+                        - swipe:
+                            start: "74%,50%"
+                            end: "74%,46%"
+                            duration: 400
+                  - runFlow:
+                      when:
+                        true: ${!output.report.fecha.subeAnio}
+                      commands:
+                        - swipe:
+                            start: "74%,50%"
+                            end: "74%,54%"
+                            duration: 400
+
+            - assertVisible: "${output.report.fecha.anio}, Select Year"
+
+            - repeat:
+                times: 12
+                while:
+                  notVisible: "${output.report.fecha.mes}, Select Month"
+                commands:
+                  - runFlow:
+                      when:
+                        true: ${output.report.fecha.subeMes}
+                      commands:
+                        - swipe:
+                            start: "46%,50%"
+                            end: "46%,46%"
+                            duration: 400
+                  - runFlow:
+                      when:
+                        true: ${!output.report.fecha.subeMes}
+                      commands:
+                        - swipe:
+                            start: "46%,50%"
+                            end: "46%,54%"
+                            duration: 400
+
+            - assertVisible: "${output.report.fecha.mes}, Select Month"
+
+            - repeat:
+                times: 31
+                while:
+                  notVisible: "${output.report.fecha.dia}, Select Date"
+                commands:
+                  - runFlow:
+                      when:
+                        true: ${output.report.fecha.subeDia}
+                      commands:
+                        - swipe:
+                            start: "22%,50%"
+                            end: "22%,46%"
+                            duration: 400
+                  - runFlow:
+                      when:
+                        true: ${!output.report.fecha.subeDia}
+                      commands:
+                        - swipe:
+                            start: "22%,50%"
+                            end: "22%,54%"
+                            duration: 400
+
+            - assertVisible: "${output.report.fecha.dia}, Select Date"
+
+            - tapOn:
+                text: "Aceptar"
+
+            - waitForAnimationToEnd
+
+            - assertVisible: ${output.report.fecha.texto}
+
+# =================================
+# GENERAR REPORTE
+# =================================
 
 - tapOn:
     text: "Generar Reporte"
